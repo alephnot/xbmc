@@ -125,7 +125,17 @@ std::shared_ptr<const CDirectorySnapshot> CDirectorySnapshot::Take(const std::st
     entry.size = entry.isFolder ? 0 : item->GetSize();
     entry.mtime = entry.isFolder ? ListedModifiedTime(*item) : ListedFileTime(*item);
   }
-  std::ranges::sort(snapshot->m_entries, {}, &DirectoryEntry::name);
+  // A multipath can list two entries under one name; the rest of the entry keeps their order
+  // the same on every scan
+  std::ranges::sort(snapshot->m_entries,
+                    [](const DirectoryEntry& a, const DirectoryEntry& b)
+                    {
+                      if (a.name != b.name)
+                        return a.name < b.name;
+                      if (a.isFolder != b.isFolder)
+                        return a.isFolder < b.isFolder;
+                      return a.path < b.path;
+                    });
 
   // Each field is delimited, and the name, the only free text, is preceded by its length, so that
   // no listing can be taken for another. Whether an entry is hidden is part of it, as the scan

@@ -620,6 +620,9 @@ void CVideoInfoScannerArt::FetchActorThumbs(
     const std::string& actorsDir,
     UseRemoteArtWithLocalScraper useRemoteArt /* = YES */) const
 {
+  if (actors.empty())
+    return;
+
   const auto& [thumbs, listedHashes]{GetActorThumbs(actorsDir)};
 
   for (auto& actor : actors)

@@ -2763,7 +2763,7 @@ TEST_F(TestVideoDatabase, TheMoviesOfAFolderAreThoseOfItsFiles)
   ASSERT_GT(second, 0);
   ASSERT_GT(other, 0);
 
-  const CVideoDatabase::FolderMovies movies{m_db.GetFolderMovies("/movies/")};
+  CVideoDatabase::FolderMovies movies{m_db.GetFolderMovies("/movies/")};
 
   EXPECT_EQ(2U, movies.byFile.size());
   EXPECT_EQ(first, m_db.GetMovieId("/movies/First.mkv", movies));

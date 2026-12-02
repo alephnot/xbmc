@@ -12,19 +12,25 @@
 #include "NfoFile.h"
 
 #include <functional>
+#include <memory>
 #include <string>
 #include <vector>
+
+namespace KODI::VIDEO
+{
+class CDirectorySnapshot;
+}
 
 //! \brief Video tag loader using nfo files.
 class CVideoTagLoaderNFO : public KODI::VIDEO::IVideoInfoTagLoader
 {
 public:
-  //! \param listed Whether the caller has listed a folder itself, so that the directory cache
-  //! holds it as it is now: a listing left there by anything else may be older than an nfo
+  //! \param snapshot The listing a scan took of a folder, where it still holds it
   CVideoTagLoaderNFO(const CFileItem& item,
                      ADDON::ScraperPtr info,
                      bool lookInFolder,
-                     std::function<bool(const std::string& folder)> listed = {});
+                     std::function<std::shared_ptr<const KODI::VIDEO::CDirectorySnapshot>(
+                         const std::string& folder)> snapshot = {});
 
   ~CVideoTagLoaderNFO() override = default;
 
@@ -59,7 +65,8 @@ protected:
   std::string FindNFO(const CFileItem& item, bool movieFolder) const;
 
   std::string m_path; //!< Path to nfo file
-  std::function<bool(const std::string& folder)> m_listed;
+  std::function<std::shared_ptr<const KODI::VIDEO::CDirectorySnapshot>(const std::string& folder)>
+      m_snapshot;
 
 private:
   // Cache of the parsed nfo file, populated on the first call to Load()

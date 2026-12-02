@@ -645,7 +645,7 @@ CVideoInfoScanner::~CVideoInfoScanner()
           newRecord = FolderRecord{.cfg = cfg,
                                    .mtime = FolderTime(strDirectory),
                                    .digest = snapshot->Digest(),
-                                   .hasSubfolders = HasScannedSubfolders(*snapshot, {})};
+                                   .hasSubfolders = HasScannedSubfolders(*snapshot, regexps)};
           snapshot->GetItems(items, CServiceBroker::GetFileExtensionProvider().GetVideoExtensions(),
                              true);
         }
@@ -828,6 +828,13 @@ CVideoInfoScanner::~CVideoInfoScanner()
             discListing = Snapshot(discFolder);
             unchanged = discRecord && discListing &&
                         discRecord->UnchangedListing(discCfg, discListing->Digest());
+            // Only the time it was listed with has moved
+            if (unchanged && discRecord->mtime != discTime)
+            {
+              FolderRecord moved{*discRecord};
+              moved.mtime = discTime;
+              m_pathTable->Store(discFolder, moved);
+            }
           }
 
           // An extra deleted beside the disc changes its extras folder, or the disc's folder
@@ -1082,6 +1089,9 @@ CVideoInfoScanner::~CVideoInfoScanner()
     {
       if (!entry.isFolder || (entry.hidden && !showHidden))
         continue;
+      // An ignored extras folder is never scanned, so it doesn't count as a subfolder
+      if (!tvShow && m_ignoreVideoExtras && IsVideoExtrasFolderName(entry.name))
+        continue;
       if (!tvShow && !extras && IsDiscStructureFolder(entry.name))
       {
         if (!holdsDisc)
@@ -1268,7 +1278,12 @@ CVideoInfoScanner::~CVideoInfoScanner()
           folder, FolderRecord{.cfg = FolderSettings(folder),
                                .mtime = FolderTime(folder),
                                .digest = snapshot->Digest(),
-                               .hasSubfolders = !ScannedSubfolders(*snapshot, {}, true).empty(),
+                               .hasSubfolders = !ScannedSubfolders(
+                                                    *snapshot,
+                                                    m_advancedSettings
+                                                        ->m_tvshowExcludeFromScanRegExps,
+                                                    true)
+                                                    .empty(),
                                .noMedia = snapshot->HasNoMedia()});
 
     // As a recursive listing of the show, which leaves out what is below a .nomedia file
@@ -1411,8 +1426,9 @@ CVideoInfoScanner::~CVideoInfoScanner()
 
     m_database.Open();
 
-    if (content == ContentType::MOVIES)
-      m_folderMovies = m_database.GetFolderMovies(items.GetPath());
+    m_folderMovies = content == ContentType::MOVIES
+                         ? m_database.GetFolderMovies(items.GetPath())
+                         : CVideoDatabase::FolderMovies{};
 
     bool FoundSomeInfo = false;
     std::vector<int> seenPaths;
@@ -2633,7 +2649,7 @@ CVideoInfoScanner::~CVideoInfoScanner()
           return EpisodeResult::NO_MEDIA;
         }
         else
-          unchanged = !FolderChanged(path, {}, true);
+          unchanged = !FolderChanged(path, regexps, true);
       }
 
       if (unchanged)
@@ -3320,7 +3336,7 @@ CVideoInfoScanner::~CVideoInfoScanner()
     // A folder the scan listed itself isn't listed again to look for an nfo in it
     if (std::unique_ptr<IVideoInfoTagLoader> loader{CVideoInfoTagLoaderFactory::CreateLoader(
             item, scraper, lookInFolder, false,
-            [this](const std::string& folder) { return ListedFolder(folder); })};
+            [this](const std::string& folder) { return TakenSnapshot(folder); })};
         loader)
     {
       CVideoInfoTag& infoTag = *item.GetVideoInfoTag();

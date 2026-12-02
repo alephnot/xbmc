@@ -19,6 +19,7 @@
 #include "utils/URIUtils.h"
 #include "utils/log.h"
 #include "video/VideoFileItemClassify.h"
+#include "video/VideoInfoScannerWalk.h"
 #include "video/VideoInfoTag.h"
 
 #include <ranges>
@@ -51,12 +52,14 @@ std::string InfoTypeToStr(CInfoScanner::InfoType infoType)
 
 } // Unnamed namespace
 
-CVideoTagLoaderNFO::CVideoTagLoaderNFO(const CFileItem& item,
-                                       ADDON::ScraperPtr info,
-                                       bool lookInFolder,
-                                       std::function<bool(const std::string& folder)> listed)
+CVideoTagLoaderNFO::CVideoTagLoaderNFO(
+    const CFileItem& item,
+    ADDON::ScraperPtr info,
+    bool lookInFolder,
+    std::function<std::shared_ptr<const KODI::VIDEO::CDirectorySnapshot>(const std::string& folder)>
+        snapshot)
   : IVideoInfoTagLoader(item, std::move(info), lookInFolder),
-    m_listed(std::move(listed))
+    m_snapshot(std::move(snapshot))
 {
   if (m_info && m_info->Content() == ADDON::ContentType::TVSHOWS && m_item.IsFolder())
     m_path = URIUtils::AddFileToFolder(m_item.GetPath(), "tvshow.nfo");
@@ -306,8 +309,18 @@ std::string CVideoTagLoaderNFO::FindNFO(const CFileItem& item,
                               : item.IsStack() ? CStackDirectory::GetBasePath(item.GetPath())
                                                : URIUtils::GetDirectory(item.GetPath())};
     CFileItemList items;
-    const int flags{m_listed && m_listed(strPath) ? DIR_FLAG_READ_CACHE : DIR_FLAG_DEFAULTS};
-    if (CDirectory::GetDirectory(strPath, items, ".nfo", flags) && !items.IsEmpty())
+    // The scan's listing of the folder has its nfo files already, where it still holds it
+    bool listed{false};
+    if (m_snapshot)
+      if (const auto snapshot{m_snapshot(strPath)})
+      {
+        snapshot->GetItems(items, ".nfo", false);
+        listed = true;
+      }
+    if (!listed)
+      listed = CDirectory::GetDirectory(strPath, items, ".nfo", DIR_FLAG_DEFAULTS) &&
+               !items.IsEmpty();
+    if (listed)
     {
       const CVideoInfoTag* tag{item.GetVideoInfoTag()};
       auto nfoItems{items | std::views::filter(

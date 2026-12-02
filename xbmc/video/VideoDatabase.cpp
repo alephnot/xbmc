@@ -1309,17 +1309,21 @@ CVideoDatabase::FolderMovies CVideoDatabase::GetFolderMovies(const std::string& 
   return movies;
 }
 
-int CVideoDatabase::GetMovieId(const std::string& strFilenameAndPath, const FolderMovies& known)
+int CVideoDatabase::GetMovieId(const std::string& strFilenameAndPath, FolderMovies& known)
 {
   std::string path;
   std::string file;
   SplitPath(strFilenameAndPath, path, file);
-  if (path == known.folder)
-  {
-    if (const auto movie{known.byFile.find(file)}; movie != known.byFile.end())
-      return movie->second;
-  }
-  return GetMovieId(strFilenameAndPath);
+  if (path != known.folder)
+    return GetMovieId(strFilenameAndPath);
+
+  if (const auto movie{known.byFile.find(file)}; movie != known.byFile.end())
+    return movie->second;
+
+  // A file is asked again once its details are read, so a miss is kept too
+  const int id{GetMovieId(strFilenameAndPath)};
+  known.byFile.emplace(file, id);
+  return id;
 }
 
 int CVideoDatabase::GetMovieIdInFolder(const std::string& folder, const std::string& excludedFolder)

@@ -22,7 +22,8 @@ IVideoInfoTagLoader* CVideoInfoTagLoaderFactory::CreateLoader(
     const ADDON::ScraperPtr& info,
     bool lookInFolder,
     bool forceRefresh,
-    const std::function<bool(const std::string& folder)>& listed)
+    const std::function<std::shared_ptr<const CDirectorySnapshot>(const std::string& folder)>&
+        snapshot)
 {
   if (item.IsPlugin() && info && info->IsLocalInformationOnly())
   {
@@ -33,7 +34,7 @@ IVideoInfoTagLoader* CVideoInfoTagLoaderFactory::CreateLoader(
     delete plugin;
   }
 
-  CVideoTagLoaderNFO* nfo = new CVideoTagLoaderNFO(item, info, lookInFolder, listed);
+  CVideoTagLoaderNFO* nfo = new CVideoTagLoaderNFO(item, info, lookInFolder, snapshot);
   if (nfo->HasInfo())
     return nfo;
   delete nfo;

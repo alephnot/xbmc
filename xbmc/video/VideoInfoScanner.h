@@ -506,6 +506,13 @@ class ISetInfoTagLoader;
       return m_listedFolders.contains(folder);
     }
 
+    //! The listing the scan took of \p folder, where it still holds it, without listing it again
+    std::shared_ptr<const CDirectorySnapshot> TakenSnapshot(const std::string& folder) const
+    {
+      const auto taken{m_snapshots.find(folder)};
+      return taken != m_snapshots.end() ? taken->second : nullptr;
+    }
+
     //! The movies of the folder whose items are being looked up
     CVideoDatabase::FolderMovies m_folderMovies;
     std::unordered_map<std::string, std::string> m_folderSettings;

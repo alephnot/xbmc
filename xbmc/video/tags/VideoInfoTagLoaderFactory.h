@@ -12,25 +12,29 @@
 #include "addons/Scraper.h"
 
 #include <functional>
+#include <memory>
 #include <string>
 
 class CFileItem;  // forward
 
 namespace KODI::VIDEO
 {
+  class CDirectorySnapshot;  // forward
+
   class CVideoInfoTagLoaderFactory
   {
   public:
     //! \brief Returns a tag loader for the given item.
     //! \param item The item to find tag loader for
     //! \param type Type of tag loader. In particular used for tvshows
-    //! \param listed \sa CVideoTagLoaderNFO
+    //! \param snapshot \sa CVideoTagLoaderNFO
     static IVideoInfoTagLoader* CreateLoader(
         const CFileItem& item,
         const ADDON::ScraperPtr& info,
         bool lookInFolder,
         bool forceRefresh = false,
-        const std::function<bool(const std::string& folder)>& listed = {});
+        const std::function<std::shared_ptr<const CDirectorySnapshot>(const std::string& folder)>&
+            snapshot = {});
 
   protected:
     // No instancing of this class

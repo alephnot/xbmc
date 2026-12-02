@@ -1487,7 +1487,7 @@ public:
    \brief As GetMovieId(), from the movies of the file's folder where it is one of them
    \param known the movies of a folder, which may not be the file's
    */
-  int GetMovieId(const std::string& strFilenameAndPath, const FolderMovies& known);
+  int GetMovieId(const std::string& strFilenameAndPath, FolderMovies& known);
 
   /*!
    \brief Work out the date a file, or a show's folder, is added to the library with, where nothing
