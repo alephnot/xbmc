@@ -2377,6 +2377,27 @@ TEST_F(TestVideoInfoScanner, TheExtrasOfAStackGoToItsMovie)
   EXPECT_TRUE(IsExtraOf(trailer, idMovie));
 }
 
+// An extras folder a scan ignores isn't a subfolder of its movie's, so the movie's folder can be
+// passed over by its time
+TEST_F(TestVideoInfoScanner, AnIgnoredExtrasFolderIsNoSubfolder)
+{
+  const std::string movie{Folder(m_root, "Film (2010)")};
+  FolderMovie(movie, "film.mkv");
+  File(Folder(movie, "Extras"), "featurette.mkv");
+
+  Scan(true, false, movie);
+
+  std::vector<std::string> fields{StringUtils::Split(Record(movie), '|')};
+  ASSERT_EQ(5U, fields.size());
+  EXPECT_EQ(std::string::npos, fields[4].find('S'));
+
+  // Where the extras are scanned, the folder is a subfolder again
+  Scan(false, false, movie);
+  fields = StringUtils::Split(Record(movie), '|');
+  ASSERT_EQ(5U, fields.size());
+  EXPECT_NE(std::string::npos, fields[4].find('S'));
+}
+
 // The movie is found once the folders beside the extras folder have been scanned
 TEST_F(TestVideoInfoScanner, ExtrasBesideTheFolderOfTheirMovieGoToIt)
 {
@@ -2947,6 +2968,20 @@ TEST_F(TestVideoInfoScannerTvShows, AnUnchangedShowAddsNothingAgain)
   EXPECT_EQ(1u, summary.unchangedDirectories);
   EXPECT_TRUE(summary.existing.empty());
   EXPECT_TRUE(summary.added.empty());
+}
+
+// A folder a show's scan excludes isn't a subfolder of the show, so the show can be passed over
+// by its time
+TEST_F(TestVideoInfoScannerTvShows, AnExcludedFolderIsNoSubfolderOfItsShow)
+{
+  const std::string show{Show("Show")};
+  File(Folder(show, "Sample"), "show.s01e01.sample.mkv");
+
+  Scan();
+
+  const std::vector<std::string> fields{StringUtils::Split(Record(show), '|')};
+  ASSERT_EQ(5U, fields.size());
+  EXPECT_EQ(std::string::npos, fields[4].find('S'));
 }
 
 // A season is decided by its own time, not the one its show's listing gives it, which Windows
