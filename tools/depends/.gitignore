@@ -43,6 +43,7 @@ config.site.native
 /JsonSchemaBuilder/bin/
 /TexturePacker/bin/
 /target/ffmpeg/.build-*
+/target/ffmpeg/.flavor-*
 /target/ffmpeg/.ffmpeg-installed
 /target/ffmpeg/ffmpeg-*-*.tar.gz
 /target/ffmpeg/ffmpeg-*-*/

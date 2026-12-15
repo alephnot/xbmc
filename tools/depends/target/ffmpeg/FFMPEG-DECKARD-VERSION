@@ -1,0 +1,5 @@
+LIBNAME=ffmpeg
+VERSION=deckard-9.1-p2.4
+BASE_URL=https://github.com/timsoret/deckard-ffmpeg/archive
+ARCHIVE=$(VERSION).tar.gz
+SHA512=0a9b35f3ae02a7ce2d52d09d0dc49558870ad03e6d4c0bd9dbc90798ec8144597c2f7ae7ad63339245cb8dcf58c586fc95430b2d6b382edcbf252ffad479da1b

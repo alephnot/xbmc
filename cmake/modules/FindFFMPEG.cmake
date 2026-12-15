@@ -19,6 +19,11 @@
 # --------
 #
 
+# Selects the ffmpeg source used for internal builds:
+#   upstream - the ffmpeg.org release tarball (default)
+#   deckard  - the deckard-ffmpeg fork (ABI-compatible ffmpeg 9.1 + performance patches)
+set(FFMPEG_FLAVOR "upstream" CACHE STRING "ffmpeg source flavor for internal builds (upstream, deckard)")
+
 # Macro to build internal FFmpeg
 # Refactoring to a macro allows simple fallthrough callback if system ffmpeg failure
 macro(buildFFMPEG)
@@ -54,7 +59,27 @@ macro(buildFFMPEG)
 
   set(${CMAKE_FIND_PACKAGE_NAME}_MODULE_LC ffmpeg)
 
+  if(FFMPEG_FLAVOR STREQUAL "deckard")
+    # use the deckard ffmpeg fork coordinates (FFMPEG-DECKARD-VERSION)
+    set(ffmpeg_MODULE_VERSION FFMPEG-DECKARD)
+  elseif(NOT FFMPEG_FLAVOR STREQUAL "upstream")
+    message(FATAL_ERROR "unknown FFMPEG_FLAVOR \"${FFMPEG_FLAVOR}\" (valid: upstream, deckard)")
+  endif()
+
   SETUP_BUILD_VARS()
+
+  # the externalproject stamps do not know which flavor was built, and the
+  # install prefix can only hold one flavor at a time; drop the build tree
+  # when the flavor changes so the wrong flavor is never kept or mixed.
+  set(_ffmpeg_flavor_stamp "${CMAKE_BINARY_DIR}/.ffmpeg-flavor")
+  set(_ffmpeg_last_flavor upstream)
+  if(EXISTS "${_ffmpeg_flavor_stamp}")
+    file(READ "${_ffmpeg_flavor_stamp}" _ffmpeg_last_flavor)
+  endif()
+  if(NOT _ffmpeg_last_flavor STREQUAL FFMPEG_FLAVOR)
+    file(REMOVE_RECURSE "${CMAKE_BINARY_DIR}/${CORE_BUILD_DIR}/${FFMPEG_BUILD_NAME}")
+    file(WRITE "${_ffmpeg_flavor_stamp}" "${FFMPEG_FLAVOR}")
+  endif()
 
   message(STATUS "Building ${${CMAKE_FIND_PACKAGE_NAME}_MODULE_LC}: \(version \"${${${CMAKE_FIND_PACKAGE_NAME}_MODULE}_VER}\"\)")
 

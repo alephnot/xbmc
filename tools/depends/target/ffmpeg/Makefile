@@ -1,6 +1,18 @@
 -include ../../Makefile.include
+
+# Select the ffmpeg source flavor: upstream release or the deckard fork
+FFMPEG_FLAVOR ?= upstream
+ifeq ($(FFMPEG_FLAVOR),deckard)
+include FFMPEG-DECKARD-VERSION
+FFMPEG_VERSION_FILE = FFMPEG-DECKARD-VERSION
+else ifeq ($(FFMPEG_FLAVOR),upstream)
 include FFMPEG-VERSION
-DEPS = FFMPEG-VERSION Makefile ../../download-files.include \
+FFMPEG_VERSION_FILE = FFMPEG-VERSION
+else
+$(error unknown FFMPEG_FLAVOR "$(FFMPEG_FLAVOR)" (valid: upstream, deckard))
+endif
+
+DEPS = $(FFMPEG_VERSION_FILE) Makefile ../../download-files.include \
                       CMakeLists.txt \
                       001-ffmpeg-all-libpostproc-plugin.patch \
                       002-ffmpeg-libavutil-common-h-cpp11-constant-macros.patch \
@@ -41,7 +53,19 @@ endif
 include ../../download-files.include
 all: .installed-$(PLATFORM)
 
-.configured-$(PLATFORM): $(DEPS) | $(TARBALLS_LOCATION)/$(ARCHIVE).$(HASH_TYPE)
+# the install prefix can only hold one flavor at a time, so switching flavors
+# must rebuild from scratch. The flavor file is rewritten only when the flavor
+# actually changes, keeping steady-state rebuilds untouched.
+.flavor-$(PLATFORM): FORCE
+	@content=$$(cat $@ 2>/dev/null); \
+	if [ "$$content" != "$(FFMPEG_FLAVOR)" ]; then \
+	  rm -f .configured-$(PLATFORM) .build-$(PLATFORM) .installed-$(PLATFORM); \
+	  echo -n "$(FFMPEG_FLAVOR)" > $@; \
+	fi
+
+FORCE:
+
+.configured-$(PLATFORM): .flavor-$(PLATFORM) $(DEPS) | $(TARBALLS_LOCATION)/$(ARCHIVE).$(HASH_TYPE)
 	rm -rf $(PLATFORM); mkdir -p $(PLATFORM)
 	rm -rf $(PLATFORM); mkdir -p $(PLATFORM)/build
 	cd $(PLATFORM); $(ARCHIVE_TOOL) $(ARCHIVE_TOOL_FLAGS) $(TARBALLS_LOCATION)/$(ARCHIVE)
@@ -63,4 +87,4 @@ clean:
 	rm -f .installed-$(PLATFORM) .configured-$(PLATFORM)
 
 distclean::
-	rm -rf $(PLATFORM) .installed-$(PLATFORM) .configured-$(PLATFORM)
+	rm -rf $(PLATFORM) .installed-$(PLATFORM) .configured-$(PLATFORM) .flavor-$(PLATFORM)
